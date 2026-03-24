@@ -1,89 +1,83 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { LAMPORTS_PER_SOL } from "@solana/web3.js";
-import reactLogo from "./assets/react.svg";
-import viteLogo from "./assets/vite.svg";
-import heroImg from "./assets/hero.png";
-import "./App.css";
-
+import { useWallet } from "@solana/wallet-adapter-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 function App() {
-  const [balance, setBalance] = useState<number | null>(null);
-  const { connection } = useConnection();
   const { publicKey } = useWallet();
   const [message, setMessage] = useState("");
   const [isPosting, setIsPosting] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
   const [lastSignature, setLastSignature] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadBalance = async () => {
-      if (!publicKey) {
-        setBalance(null);
-        return;
-      }
-
-      const lamports = await connection.getBalance(publicKey, "confirmed");
-      if (!cancelled) setBalance(lamports / LAMPORTS_PER_SOL);
-    };
-
-    loadBalance();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [connection, publicKey]);
-
+  // На наступному кроці підключимо реальний memo tx
+  const onPost = async () => {
+    setPostError(null);
+    setIsPosting(true);
+    try {
+      // TODO: memo transaction
+      await new Promise((r) => setTimeout(r, 500));
+      setLastSignature("demo-signature");
+      setMessage("");
+    } catch (e) {
+      setPostError(e instanceof Error ? e.message : "Failed to post");
+    } finally {
+      setIsPosting(false);
+    }
+  };
   return (
-    <>
-      <section id="spacer"></section>
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Solana dapp</h1>
+    <main className="mx-auto max-w-2xl p-4 md:p-8 space-y-6">
+      <Card className="overflow-visible">
+        <CardHeader className="space-y-3">
+          <CardTitle className="text-2xl">My Bulletin</CardTitle>
           <WalletMultiButton />
-        </div>
-        <div style={{ marginTop: 24 }}>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm text-muted-foreground">
           <p>
-            <strong>Wallet:</strong>{" "}
+            <span className="font-medium text-foreground">Wallet: </span>
             {publicKey ? publicKey.toBase58() : "Not connected"}
           </p>
-          <p>
-            <strong>Balance:</strong>{" "}
-            {balance === null ? "-" : `${balance.toFixed(4)} SOL`}
-          </p>
-        </div>
-        <div style={{ marginTop: 24 }}>
-          <h2>New Post</h2>
-          <textarea
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">New Post</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             maxLength={120}
             placeholder="Write up to 120 chars..."
             rows={4}
-            style={{ width: "100%" }}
           />
-          <div style={{ marginTop: 8 }}>
-            <button disabled={!publicKey || isPosting || !message.trim()}>
-              {isPosting ? "Posting..." : "Post"}
-            </button>
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>{message.length}/120</span>
           </div>
-          {postError && <p style={{ color: "crimson" }}>{postError}</p>}
-          {lastSignature && <p>Last tx: {lastSignature}</p>}
-        </div>
-      </section>
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+          <Button
+            onClick={onPost}
+            disabled={!publicKey || isPosting || !message.trim()}
+          >
+            {isPosting ? "Posting..." : "Post"}
+          </Button>
+        </CardContent>
+      </Card>
+      {postError && (
+        <Alert variant="destructive">
+          <AlertTitle>Post failed</AlertTitle>
+          <AlertDescription>{postError}</AlertDescription>
+        </Alert>
+      )}
+      {lastSignature && (
+        <Alert>
+          <AlertTitle>Posted</AlertTitle>
+          <AlertDescription className="break-all">
+            Tx: {lastSignature}
+          </AlertDescription>
+        </Alert>
+      )}
+    </main>
   );
 }
-
 export default App;
