@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { Buffer } from "buffer";
 
 const MEMO_PROGRAM_ID = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
 
@@ -35,7 +36,7 @@ function App() {
       const memoIx = new TransactionInstruction({
         keys: [],
         programId: new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"),
-        data: new TextEncoder().encode(text),
+        data: Buffer.from(text, "utf8"),
       });
       const tx = new Transaction().add(memoIx);
       const signature = await sendTransaction(tx, connection);
@@ -80,9 +81,7 @@ function App() {
             },
           );
           if (!memoIx) continue;
-          const text = new TextDecoder()
-            .decode(Buffer.from(memoIx.data, "base64"))
-            .trim();
+          const text = new TextDecoder().decode(memoIx.data).trim();
           if (!text) continue;
           posts.push({
             signature: tx.transaction.signatures[0],
